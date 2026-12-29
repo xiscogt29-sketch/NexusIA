@@ -201,5 +201,179 @@ app.post("/api/admin/stats/import", async (req,res) => {
   await fs.writeFile(DATA_FILE,JSON.stringify({source,updatedAt,records},null,2));
   res.json({ok:true,imported:records.length,source,updatedAt});
 });
+// ================================
+// NEXUS AI - RIOT ACCOUNT + MATCH V5
+// ================================
 
+const RIOT_REGIONS = {
+  europe: "https://europe.api.riotgames.com",
+  americas: "https://americas.api.riotgames.com",
+  asia: "https://asia.api.riotgames.com",
+  sea: "https://sea.api.riotgames.com"
+};
+
+async function riotGet(url) {
+  const apiKey = process.env.RIOT_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("RIOT_API_KEY no está configurada en el servidor.");
+  }
+
+  const response = await fetch(url, {
+    headers: {
+      "X-Riot-Token": apiKey
+    },
+    signal: AbortSignal.timeout(15000)
+  });
+
+  if (!response.ok) {
+    const errors = {
+      401: "Clave Riot no válida o caducada.",
+      403: "Riot ha rechazado el acceso a este recurso.",
+      404: "No se encontró la cuenta o la partida.",
+      429: "Límite de peticiones Riot alcanzado. Espera un poco."
+    };
+
+    throw new Error(
+      errors[response.status] ||
+      `Error de Riot API: HTTP ${response.status}`
+    );
+  }
+
+  return response.json();
+}
+
+// Consultar Riot ID y obtener PUUID
+app.get("/api/riot/account", async (req, res) => {
+  try {
+    const gameName = String(req.query.gameName || "").trim();
+    const tagLine = String(req.query.tagLine || "").trim();
+
+    if (!gameName || !tagLine) {
+      return res.status(400).json({
+        error: "Indica gameName y tagLine. Ejemplo: jugador y EUW."
+      });
+    }
+
+    const account = await riotGet(
+      `${RIOT_REGIONS.europe}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`
+    );
+
+    res.json({
+      ok: true,
+      gameName: account.gameName,
+      tagLine: account.tagLine,
+      puuid: account.puuid
+    });
+  } catch (error) {
+    console.error("Riot account error:", error.message);
+    res.status(502).json({ error: error.message });
+  }
+});
+
+// Consultar partidas recientes y sus detalles
+app.get("/api/riot/matches", async (req, res) => {
+  try {
+    const gameName = String(req.query.gameName || "").trim();
+    const tagLine = String(req.query.tagLine || "").trim();
+    const region = String(req.query.region || "europe").toLowerCase();
+    const count = Math.min(
+      Math.max(Number.parseInt(req.query.count || "10", 10) || 10, 1),
+      20
+    );
+
+    if (!gameName || !tagLine) {
+      return res.status(400).json({
+        error: "Indica gameName y tagLine."
+      });
+    }
+
+    if (!RIOT_REGIONS[region]) {
+      return res.status(400).json({
+        error: "Región no válida. Usa europe, americas, asia o sea."
+      });
+    }
+
+    // 1. Riot ID -> PUUID
+    const account = await riotGet(
+      `${RIOT_REGIONS.europe}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`
+    );
+
+    // 2. PUUID -> lista de partidas
+    const idsUrl = new URL(
+      `${RIOT_REGIONS[region]}/lol/match/v5/matches/by-puuid/${encodeURIComponent(account.puuid)}/ids`
+    );
+    idsUrl.searchParams.set("start", "0");
+    idsUrl.searchParams.set("count", String(count));
+
+    const matchIds = await riotGet(idsUrl.toString());
+
+    // 3. Obtener detalles de las partidas
+    const matches = await Promise.all(
+      matchIds.map(async (matchId) => {
+        const match = await riotGet(
+          `${RIOT_REGIONS[region]}/lol/match/v5/matches/${encodeURIComponent(matchId)}`
+        );
+
+        const info = match.info;
+        const participant = info.participants.find(
+          (player) => player.puuid === account.puuid
+        );
+
+        if (!participant) return null;
+
+        return {
+          matchId,
+          gameMode: info.gameMode,
+          gameType: info.gameType,
+          queueId: info.queueId,
+          gameCreation: info.gameCreation,
+          gameDuration: info.gameDuration,
+          champion: participant.championName,
+          championId: participant.championId,
+          position: participant.teamPosition,
+          lane: participant.lane,
+          win: participant.win,
+          kills: participant.kills,
+          deaths: participant.deaths,
+          assists: participant.assists,
+          kda: participant.deaths === 0
+            ? participant.kills + participant.assists
+            : Number(
+                ((participant.kills + participant.assists) /
+                  participant.deaths).toFixed(2)
+              ),
+          cs: participant.totalMinionsKilled +
+              participant.neutralMinionsKilled,
+          gold: participant.goldEarned,
+          visionScore: participant.visionScore,
+          items: [
+            participant.item0,
+            participant.item1,
+            participant.item2,
+            participant.item3,
+            participant.item4,
+            participant.item5
+          ],
+          perks: participant.perks?.styles || []
+        };
+      })
+    );
+
+    res.json({
+      ok: true,
+      account: {
+        gameName: account.gameName,
+        tagLine: account.tagLine
+      },
+      region,
+      requested: count,
+      returned: matches.filter(Boolean).length,
+      matches: matches.filter(Boolean)
+    });
+  } catch (error) {
+    console.error("Riot Match-V5 error:", error.message);
+    res.status(502).json({ error: error.message });
+  }
+});
 app.listen(PORT,()=>console.log(`NEXUS AI listening on http://localhost:${PORT}`));
