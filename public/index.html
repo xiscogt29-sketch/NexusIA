@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>NEXUS AI — League of Legends Coach</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090e1b;--panel:#111a2c;--panel2:#172238;--line:#263650;--gold:#e5bd70;--muted:#9aabc3;--text:#edf3fb;--green:#57d6a0;--red:#ff7f87}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26395b 0,transparent 50%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    .wrap{max-width:1180px;margin:auto;padding:28px 20px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border:1px solid #80683c;border-radius:13px;display:grid;place-items:center;color:var(--gold);font-weight:900;font-size:23px;background:#1a2130}.brand h1{font-size:20px;letter-spacing:2px;margin:0}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:2px}
+    .status{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px}
+    .hero{padding:27px 28px;border:1px solid #33425d;border-radius:20px;background:linear-gradient(120deg,#17243b,#10182a 65%);margin-bottom:20px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:800}.hero h2{font-size:clamp(25px,4vw,39px);line-height:1.13;margin:9px 0}.hero p{margin:0;color:#b8c5d8;max-width:720px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tab{background:#111a2c;color:#b7c5d9;border:1px solid var(--line);padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:650}.tab.active{background:#332b20;border-color:#967744;color:#ffe0a0}
+    .layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px}.card{background:rgba(17,26,44,.94);border:1px solid var(--line);border-radius:16px;padding:20px}.card h3{margin:0 0 5px;font-size:18px}.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+    .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field.full{grid-column:1/-1}label{display:block;font-size:12px;color:#b8c6da;margin-bottom:6px}input,select,textarea{width:100%;border:1px solid #34445f;border-radius:9px;background:#0b1323;color:var(--text);padding:11px 12px;font:inherit;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:88px;resize:vertical}
+    .btn{border:0;border-radius:10px;background:linear-gradient(120deg,#d9b36b,#f0d18e);color:#17130d;padding:12px 18px;font-weight:850;cursor:pointer;margin-top:16px}.btn:disabled{opacity:.55;cursor:wait}.output{min-height:260px;white-space:pre-wrap;color:#d9e3f2;font-size:14px}.empty{color:#8293ac;text-align:center;padding:65px 12px}.meta{font-size:11px;color:#8fa1ba;border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.notice{font-size:12px;color:#aab8ca;background:#0c1424;border:1px solid #273650;padding:11px 13px;border-radius:10px;margin-top:14px}.error{color:var(--red)}.success{color:var(--green)}
+    .champions{display:flex;gap:9px;flex-wrap:wrap}.champion{font-size:12px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:#c5d2e4;background:#0d1627}
+    footer{text-align:center;color:#71829b;font-size:12px;margin-top:24px}
+    @media(max-width:760px){.layout{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.top{align-items:flex-start}.status{max-width:125px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">N</div><div><h1>NEXUS AI</h1><small>LEAGUE OF LEGENDS COACH</small></div></div>
+    <div class="status"><span class="dot"></span>Interfaz conectada al servidor</div>
+  </header>
+  <section class="hero">
+    <div class="eyebrow">TU ENTRENADOR ESTRATÉGICO</div>
+    <h2>Juega con un plan.<br><span style="color:var(--gold)">Gana con conocimiento.</span></h2>
+    <p>Analiza drafts, enfrentamientos, builds y planes de partida. Las recomendaciones distinguen entre datos estadísticos disponibles y análisis estratégico general.</p>
+  </section>
+  <nav class="tabs" aria-label="Herramientas">
+    <button class="tab active" data-task="draft">⚔ Draft</button>
+    <button class="tab" data-task="matchup">⇄ Matchup</button>
+    <button class="tab" data-task="build">✦ Build</button>
+    <button class="tab" data-task="plan">◈ Plan de partida</button>
+  </nav>
+  <main class="layout">
+    <section class="card">
+      <h3 id="formTitle">Analizador de draft</h3><p class="sub" id="formSub">Evalúa composiciones y encuentra opciones estratégicas.</p>
+      <form id="analysisForm">
+        <div class="fields">
+          <div class="field"><label for="role">Posición</label><select id="role"><option>Top</option><option>Jungle</option><option>Mid</option><option>ADC</option><option>Support</option></select></div>
+          <div class="field"><label for="rank">Rango</label><select id="rank"><option>All</option><option>Iron</option><option>Bronze</option><option>Silver</option><option>Gold</option><option>Platinum</option><option>Emerald</option><option>Diamond</option><option>Master</option><option>Grandmaster</option><option>Challenger</option></select></div>
+          <div class="field"><label for="region">Región</label><select id="region"><option>EUW</option><option>NA</option><option>KR</option><option>EUNE</option><option>BR</option><option>LAN</option><option>LAS</option><option>OCE</option><option>TR</option><option>JP</option></select></div>
+          <div class="field"><label for="champion">Tu campeón</label><input id="champion" list="championList" placeholder="Ej. Ahri"></div>
+          <div class="field"><label for="opponent">Rival / matchup</label><input id="opponent" list="championList" placeholder="Ej. Zed"></div>
+          <div class="field full" id="allyWrap"><label for="ally">Aliados (separados por comas)</label><input id="ally" placeholder="Ej. Ornn, Jarvan IV, Jinx, Lulu"></div>
+          <div class="field full" id="enemyWrap"><label for="enemy">Enemigos (separados por comas)</label><input id="enemy" placeholder="Ej. Aatrox, Lee Sin, Syndra, Kai'Sa, Nautilus"></div>
+          <div class="field full"><label for="context">Contexto adicional</label><textarea id="context" placeholder="Estilo de juego, estado de partida, amenazas o dudas concretas..."></textarea></div>
+        </div>
+        <button class="btn" id="submitBtn" type="submit">Analizar con NEXUS AI →</button>
+        <div class="notice">Las estadísticas solo se mostrarán cuando exista un conjunto de datos importado y verificable. Sin esos datos, NEXUS AI indicará que el análisis es estratégico y no estadístico.</div>
+      </form>
+      <datalist id="championList"></datalist>
+    </section>
+    <aside class="card">
+      <h3>Resultado del análisis</h3><p class="sub">Tu recomendación aparecerá aquí.</p>
+      <div class="output" id="output"><div class="empty">✧<br><br>Selecciona una herramienta y ejecuta tu primer análisis.</div></div>
+      <div class="meta" id="meta">Esperando una consulta.</div>
+    </aside>
+  </main>
+  <footer>NEXUS AI · Proyecto independiente y no afiliado a Riot Games.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let task="draft", championNames=[];
+const descriptions={
+ draft:["Analizador de draft","Evalúa composiciones y encuentra opciones estratégicas."],
+ matchup:["Analizador de matchup","Prepara tu plan de línea contra un rival concreto."],
+ build:["Generador de build contextual","Adapta runas, habilidades y objetos al contexto."],
+ plan:["Entrenador por fases","Define prioridades para early, mid y late game."]
+};
+function setTask(next){task=next;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.task===task));$("formTitle").textContent=descriptions[task][0];$("formSub").textContent=descriptions[task][1];$("allyWrap").style.display=task==="draft"?"block":"none";$("enemyWrap").style.display=task==="draft"?"block":"none";$("opponent").parentElement.style.display=task==="draft"?"none":"block";$("champion").parentElement.style.display=task==="draft"?"none":"block";$("submitBtn").textContent="Analizar con NEXUS AI →";}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setTask(b.dataset.task)));
+async function loadChampions(){try{const r=await fetch("/api/champions");if(!r.ok)throw Error();const data=await r.json();championNames=data.champions.map(c=>c.name);$("championList").innerHTML=championNames.map(n=>`<option value="${n.replaceAll("&","&amp;").replaceAll('"',"&quot;")}">`).join("");$("meta").textContent=`Catálogo de campeones cargado · Data Dragon ${data.version}`;}catch{$("meta").textContent="No se pudo cargar el catálogo de campeones; puedes escribir los nombres manualmente.";}}
+$("analysisForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("submitBtn");btn.disabled=true;btn.textContent="Analizando…";$("output").textContent="NEXUS AI está preparando el análisis. Espera un momento…";$("meta").textContent="Consultando el servidor…";
+const split=id=>$(id).value.split(",").map(x=>x.trim()).filter(Boolean);
+const payload={task,role:$("role").value,rank:$("rank").value,region:$("region").value,champion:$("champion").value.trim()||undefined,opponent:$("opponent").value.trim()||undefined,ally:split("ally"),enemy:split("enemy"),extraContext:$("context").value.trim()||undefined};
+try{const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw Error(data.error||`Error HTTP ${response.status}`);$("output").textContent=data.answer||"No se recibió una respuesta.";const evidence=data.evidence==="aggregated_stats"?"Estadísticas agregadas · "+data.statsCount+" registros":"Análisis estratégico · sin estadísticas agregadas";$("meta").textContent=evidence+(data.model?" · Modelo: "+data.model:"");}
+catch(err){$("output").innerHTML="";const msg=document.createElement("div");msg.className="error";msg.textContent="No se pudo completar el análisis: "+err.message;$("output").appendChild(msg);$("meta").textContent="Comprueba el estado del servidor y la configuración de OpenAI.";}
+finally{btn.disabled=false;btn.textContent="Analizar con NEXUS AI →";}});
+loadChampions();setTask("draft");
+</script>
+</body>
+</html>
